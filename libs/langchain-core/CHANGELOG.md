@@ -1,5 +1,25 @@
 # @langchain/core
 
+## 1.5.6
+
+### Patch Changes
+
+- [#12550](https://github.com/langchain-ai/langchainjs/pull/12550) [`7819fe6`](https://github.com/langchain-ai/langchainjs/commit/7819fe605562dea5e864512e3ac2589216004674) Thanks [@sera-wi](https://github.com/sera-wi)! - fix(core): translate failed Anthropic server tool results (web search, code execution, MCP) into `server_tool_call_result` blocks with `status: "error"`
+
+  `ServerToolCallResult` gains an optional `errorCode`, set from the provider's `error_code` for failed Anthropic web search and code execution results.
+
+- [#12550](https://github.com/langchain-ai/langchainjs/pull/12550) [`7819fe6`](https://github.com/langchain-ai/langchainjs/commit/7819fe605562dea5e864512e3ac2589216004674) Thanks [@sera-wi](https://github.com/sera-wi)! - fix(anthropic): translate web fetch server tool calls and results
+
+  The Anthropic block translator turns `web_fetch` `server_tool_use` blocks into `server_tool_call` blocks with the URL in `args`, and `web_fetch_tool_result` blocks into `server_tool_call_result` blocks, with `status: "error"` and `errorCode` on failure. `ChatAnthropic` streaming keeps `web_fetch_tool_result` blocks, and v1 history sends web fetch calls and results back to Anthropic.
+
+- [#12528](https://github.com/langchain-ai/langchainjs/pull/12528) [`ffaf841`](https://github.com/langchain-ai/langchainjs/commit/ffaf841518a6591600f56d3777cbf8e0cf80f108) Thanks [@philidem](https://github.com/philidem)! - Export `ChatGenerationChunkAggregator` from `@langchain/core/language_models/chat_models`. A provider whose `_generate` uses its own `_streamResponseChunks` can now combine the chunks in linear time. Folding them with `concat` takes time that grows with the square of the number of parallel tool calls.
+
+- [#12557](https://github.com/langchain-ai/langchainjs/pull/12557) [`385061c`](https://github.com/langchain-ai/langchainjs/commit/385061ccbb9a1cac65e517ab5180878940aff4df) Thanks [@philidem](https://github.com/philidem)! - Find the item a streamed list item merges into without scanning the whole list. `ChatGenerationChunkAggregator` now indexes the lists it merges into (tool call chunks, content blocks, `additional_kwargs.tool_calls`) by `index`, or by `id` for items without one, once a list reaches 32 items, and `collapseToolCallChunks` groups tool call chunks with a map instead of scanning its groups, so a response with many parallel tool calls aggregates in linear time. The match rules are unchanged.
+
+- [#12551](https://github.com/langchain-ai/langchainjs/pull/12551) [`7dcdef6`](https://github.com/langchain-ai/langchainjs/commit/7dcdef61c2bcdb16c21b10ad39382bf73e1e1748) Thanks [@sera-wi](https://github.com/sera-wi)! - fix(core): keep the page URL of OpenAI web search `open_page` and `find` actions
+
+  The OpenAI Responses translator now puts `action.url` into the `web_search` `server_tool_call` args, so `contentBlocks` show which page the model opened or searched instead of empty args.
+
 ## 1.5.5
 
 ### Patch Changes

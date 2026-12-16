@@ -1,5 +1,15 @@
 # @langchain/openai
 
+## 1.8.9
+
+### Patch Changes
+
+- [#12528](https://github.com/langchain-ai/langchainjs/pull/12528) [`ffaf841`](https://github.com/langchain-ai/langchainjs/commit/ffaf841518a6591600f56d3777cbf8e0cf80f108) Thanks [@philidem](https://github.com/philidem)! - `ChatOpenAIResponses` and `ChatOpenAICompletions` now combine streamed chunks in linear time when `invoke()` runs on a model built with `streaming: true`. Responses with many parallel tool calls no longer block the event loop. Completions keeps one aggregator per completion index when `n > 1`. The returned message is unchanged.
+
+- [#12543](https://github.com/langchain-ai/langchainjs/pull/12543) [`b160027`](https://github.com/langchain-ai/langchainjs/commit/b160027263a58297a735bb37f74d8a8a18784500) Thanks [@ccurme](https://github.com/ccurme)! - feat(openai): support persistent reasoning output items
+
+  `ChatOpenAI` now keeps the `reasoning_deadline`, `current_time_reminder`, `clock_call`, and `clock_call_output` items that persistent reasoning returns. It keeps them when streaming and sends them back on the next request, including with `zdrEnabled`. Setting `reasoning.experimental` now routes requests to the Responses API, and `tools.clock()` returns the hosted clock tool that persistent reasoning needs.
+
 ## 1.8.8
 
 ### Patch Changes
