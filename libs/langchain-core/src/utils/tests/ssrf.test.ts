@@ -58,6 +58,16 @@ describe("isPrivateIp", () => {
     expect(isPrivateIp("fc00::1")).toBe(true); // Unique Local Address
     expect(isPrivateIp("fe80::1")).toBe(true); // Link-local
     expect(isPrivateIp("ff00::1")).toBe(true); // Multicast
+    expect(isPrivateIp("::")).toBe(true); // Unspecified
+  });
+
+  test("should reject bracketed IPv6 private/loopback/metadata URLs", () => {
+    expect(isSafeUrl("https://[::1]/")).toBe(false);
+    expect(isSafeUrl("https://[fe80::1]/")).toBe(false);
+    expect(isSafeUrl("https://[fc00::1]/")).toBe(false);
+    expect(isSafeUrl("https://[::]/")).toBe(false);
+    expect(isSafeUrl("https://[::ffff:127.0.0.1]/")).toBe(false);
+    expect(isSafeUrl("https://[::ffff:169.254.169.254]/")).toBe(false);
   });
 
   test("should handle IPv6 public addresses", () => {
@@ -344,5 +354,54 @@ describe("Real-world URLs", () => {
       allowPrivate: true,
     });
     expect(result).toBe(true);
+  });
+});
+
+describe("IPv6 literals in a URL", () => {
+  // `new URL(url).hostname` keeps an IPv6 literal in brackets (`[::1]`), and every check above
+  // reads a bare address. A URL that writes a loopback or metadata address as a literal must not
+  // slip through as "a regular hostname".
+  test("rejects loopback, private and metadata addresses written as an IPv6 literal", () => {
+    for (const url of [
+      "https://[::1]/",
+      "https://[::ffff:127.0.0.1]/",
+      "https://[fc00::1]/",
+      "https://[fe80::1]/",
+      "https://[::ffff:169.254.169.254]/",
+    ]) {
+      expect(isSafeUrl(url), url).toBe(false);
+      expect(() => validateSafeUrl(url), url).toThrow();
+    }
+  });
+
+  test("rejects the unspecified address written as an IPv6 literal", () => {
+    // `[::]` reaches the local host the way 0.0.0.0 does; `new URL` compresses
+    // `[0:0:0:0:0:0:0:0]` to `[::]` and `[::ffff:0.0.0.0]` to `[::ffff:0:0]`.
+    for (const url of [
+      "https://[::]/",
+      "https://[0:0:0:0:0:0:0:0]/",
+      "https://[::ffff:0.0.0.0]/",
+    ]) {
+      expect(isSafeUrl(url), url).toBe(false);
+      expect(() => validateSafeUrl(url), url).toThrow(/private|localhost/i);
+    }
+  });
+
+  test("rejects a metadata address written as an IPv6 literal even with allowPrivate", () => {
+    expect(() =>
+      validateSafeUrl("https://[::ffff:169.254.169.254]/", { allowPrivate: true })
+    ).toThrow();
+  });
+
+  test("allows a private IPv6 literal only with allowPrivate", () => {
+    expect(validateSafeUrl("https://[fc00::1]/", { allowPrivate: true })).toBe(
+      "https://[fc00::1]/"
+    );
+  });
+
+  test("keeps allowing a public IPv6 literal", () => {
+    expect(validateSafeUrl("https://[2001:4860:4860::8888]/")).toBe(
+      "https://[2001:4860:4860::8888]/"
+    );
   });
 });
