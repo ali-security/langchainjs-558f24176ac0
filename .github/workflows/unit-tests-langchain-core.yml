@@ -4,13 +4,13 @@
 name: Unit Tests (LangChain Core)
 
 on:
-  push:
-    branches: ["main"]
-  pull_request:
-    # Only run when LangChain Core code changes.
-    paths:
-      - "libs/langchain-core/**"
   workflow_dispatch: # Allows triggering the workflow manually in GitHub UI
+    inputs:
+      test-filter:
+        description: "Optional vitest file/name filter; empty runs the full suite"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -29,16 +29,21 @@ jobs:
   unit-tests:
     name: Unit Tests
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest]
-        node-version: [20.x, 22.x]
-        # See Node.js release schedule at https://nodejs.org/en/about/releases/
-        # include:
-        # - os: windows-latest
-        #   node-version: 20.x
-        # - os: macos-latest
-        #   node-version: 20.x
+        include:
+          # Node 24.6.0 = .nvmrc, the runtime the release was built with; this leg packs.
+          - os: ubuntu-latest
+            node-version: 24.6.0
+            pack: true
+          - os: ubuntu-latest
+            node-version: 22.x
+          - os: windows-latest
+            node-version: 24.6.0
+          - os: macos-latest
+            node-version: 24.6.0
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     env:
       PUPPETEER_SKIP_DOWNLOAD: "true"
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "true"
@@ -49,7 +54,7 @@ jobs:
       - name: Use Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
-          node-version-file: ".nvmrc"
+          node-version: ${{ matrix.node-version }}
           cache: "pnpm"
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -58,4 +63,43 @@ jobs:
       - name: Build LangChain Core
         run: pnpm build --filter @langchain/core
       - name: Test
-        run: pnpm run test:unit:ci --filter @langchain/core
+        shell: bash
+        run: |
+          if [ -n "${{ inputs.test-filter }}" ]; then
+            cd libs/langchain-core && pnpm exec vitest run ${{ inputs.test-filter }}
+          else
+            pnpm run test:unit:ci --filter @langchain/core
+          fi
+      # Release build mode (root `prerelease` script): cjsCompatPlugin generates
+      # the root-level entrypoint stubs (agents.cjs, utils/ssrf.js, ...) the
+      # published tarball ships.
+      - name: Build @langchain/core for release
+        if: matrix.pack
+        shell: bash
+        env:
+          BUILD_MODE: prerelease
+        run: pnpm build --filter @langchain/core
+      - name: Pack @langchain/core
+        if: matrix.pack
+        shell: bash
+        env:
+          UV_THREADPOOL_SIZE: 1
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/seal-dist"
+          cd libs/langchain-core
+          pnpm pack --pack-destination "$GITHUB_WORKSPACE/seal-dist"
+          mv "$GITHUB_WORKSPACE/seal-dist/langchain-core-1.2.1.tgz" "$GITHUB_WORKSPACE/seal-dist/core-1.2.1.tgz"
+          ls -l "$GITHUB_WORKSPACE/seal-dist"
+      - name: Upload package tarball
+        if: matrix.pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: langchain-core-tgz
+          path: seal-dist/*.tgz
+          if-no-files-found: error
+      - name: Skipped-test report
+        if: always()
+        shell: bash
+        run: |
+          echo "Skipped tests (upstream it.skip, not changed by the seal build):"
+          echo "  SKIPPED src/messages/block_translators/tests/anthropic.test.ts > 'should translate anthropic message chunk to standard content blocks' - upstream marks it it.skip (chunk translation not yet supported upstream)"

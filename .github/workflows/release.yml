@@ -5,9 +5,6 @@ name: 📦 Publish
 # the entry point and calls the appropriate publishing workflow.
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
     inputs:
       npm_tag:

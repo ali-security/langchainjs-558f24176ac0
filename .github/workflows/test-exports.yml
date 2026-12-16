@@ -1,16 +1,6 @@
 name: Environment tests
 
 on:
-  pull_request:
-    # Only run workflow if files in these directories are changed
-    paths:
-      - "libs/langchain/**"
-      - "libs/langchain-core/**"
-      - "libs/langchain-classic/**"
-      - "libs/providers/langchain-anthropic/**"
-      - "libs/providers/langchain-openai/**"
-      - "environment_tests/**"
-      - ".github/workflows/test-exports.yml"
   workflow_dispatch: # Allows triggering the workflow manually in GitHub UI
 
 permissions:

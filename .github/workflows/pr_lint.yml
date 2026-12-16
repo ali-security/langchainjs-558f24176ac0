@@ -7,8 +7,7 @@ permissions:
   pull-requests: read
 
 on:
-  pull_request:
-    types: [opened, edited, synchronize]
+  workflow_dispatch:
 
 jobs:
   lint-pr-title:

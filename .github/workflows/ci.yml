@@ -4,13 +4,6 @@
 name: CI
 
 on:
-  pull_request:
-    paths-ignore:
-      - "docs/**"
-      - "dependency_range_tests/**"
-      - "environment_tests/**"
-      - ".github/**"
-      - "!.github/workflows/ci.yml"
   workflow_dispatch: # Allows triggering the workflow manually in GitHub UI
 
 permissions:

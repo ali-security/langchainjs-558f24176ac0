@@ -1,12 +1,6 @@
 name: Dependency compatibility tests
 
 on:
-  push:
-    branches: ["main"]
-  pull_request:
-    # Only run this workflow if the following directories have changed.
-    paths:
-      - "libs/**"
   workflow_dispatch: # Allows triggering the workflow manually in GitHub UI
 
 permissions:

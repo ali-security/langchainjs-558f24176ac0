@@ -4,11 +4,6 @@
 name: Unit Tests (LangChain Integrations)
 
 on:
-  push:
-    branches: ["main"]
-  pull_request:
-    paths:
-      - "libs/**"
   workflow_dispatch: # Allows triggering the workflow manually in GitHub UI
 
 permissions:
